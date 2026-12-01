@@ -35,3 +35,15 @@ Room state is lost on server restart. The public server is authoritative; local 
 Desktop starts at the original title screen. Create a room, then enable LAN in lobby settings and share the displayed address and code. The desktop listens on the network but rejects remote room access until LAN is enabled. Allow the app through the private-network firewall if necessary. For worldwide play deploy this version of the included Dockerfile on a public HTTPS host (WebSockets enabled, one worker), then put its HTTPS origin in `templates/online-server.txt` before packaging, or set `PENTAGON_ONLINE_URL` before launching the desktop. Both clients must use the same server. Switching to worldwide creates a new room and code; remove AI and other players first. No public endpoint is included. Restart the desktop to return to local hosting after navigating to a remote server. Native installers require platform builds. 
 
 See [WORLDWIDE.md](WORLDWIDE.md) for the v1.0.0.7 room-code directory and automatic tunnel setup. The older central-server configuration is superseded for desktop worldwide play.
+
+## License and privacy
+
+Original project source code is licensed under the [MIT License](LICENSE). Third-party artwork, libraries and binaries remain subject to their respective licenses. No rights to third-party material are granted by the project's MIT license.
+
+See the [Privacy Policy](PRIVACY.md).
+
+## Code signing
+
+Pentagon Island is applying for free Windows code signing through the [SignPath Foundation](https://signpath.org/). Approval has not yet been granted; current releases may be unsigned. See the [Code Signing Policy](CODE_SIGNING.md).
+
+Official downloads: https://github.com/nickjon11/Pentagon-Island.exe/releases
