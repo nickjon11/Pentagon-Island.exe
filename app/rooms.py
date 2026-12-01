@@ -238,27 +238,15 @@ class RoomManager:
                 self.rooms.pop(code.upper(), None)
                 return True, None, name
             room['tokens'].pop(token, None)
-            room['departed'].append(name)
-            room['forfeited'][name] = True
+            room['ai_players'].append(name)
+            room['ai_difficulties'][name] = 'Normal'
             if name == room['host']:
                 room['host'] = candidates[0]
                 self.log(code, f'{room["host"]} is the new host.')
-            if room['phase'] == 'setup':
-                # Rebuild setup order without the forfeited player.
-                room['setup_order'] = [p for p in room['setup_order'] if p != name]
-                room['setup_index'] = min(room['setup_index'], max(0, len(room['setup_order']) - 1))
-            if room['players'][room['turn_index']] == name:
-                for offset in range(1, len(room['players']) + 1):
-                    index = (room['turn_index'] + offset) % len(room['players'])
-                    if room['players'][index] not in room['departed']:
-                        room['turn_index'] = index
-                        break
-                room['rolled'] = False
-                room['last_roll'] = None
             for trade in room['trades'].values():
                 if trade['status'] == 'pending' and name in (trade['sender'], trade['recipient']):
                     trade['status'] = 'expired'
-            self.log(code, f'{name} forfeited the match.')
+            self.log(code, f'{name} left; Normal AI took over their position.')
             return True, None, name
         room['tokens'].pop(token, None)
         room['players'].remove(name)

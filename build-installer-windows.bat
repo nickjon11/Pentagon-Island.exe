@@ -1,7 +1,7 @@
 @echo off
 setlocal
 cd /d "%~dp0"
-echo Pentagon Island v1.0.0.6 Installer Builder
+echo Pentagon Island v1.0.0.7 Installer Builder
 py -3.13 -m venv .venv || goto fail
 call .venv\Scripts\activate.bat
 python -m pip install -r requirements-desktop.txt || goto fail
@@ -17,7 +17,7 @@ if not exist "%ISCC%" (
  exit /b 2
 )
 "%ISCC%" installer\PentagonIsland.iss || goto fail
-echo SUCCESS: release\PentagonIsland-Setup-v1.0.0.6.exe
+echo SUCCESS: release\PentagonIsland-Setup-v1.0.0.7.exe
 pause
 exit /b 0
 :fail

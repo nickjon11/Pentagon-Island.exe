@@ -2,7 +2,7 @@ name: Build Pentagon Island macOS and Linux
 on:
   workflow_dispatch:
   push:
-    tags: ['v1.0.0.6']
+    tags: ['v1.0.0.7']
 jobs:
   desktop:
     strategy:
@@ -29,11 +29,11 @@ jobs:
             curl -fL "https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-darwin-$arch.tgz" | tar -xz -C network-bin
           fi
           chmod +x network-bin/cloudflared
-      - run: python -m PyInstaller --noconfirm --clean --onedir --windowed --name PentagonIsland --paths . --collect-all uvicorn --collect-all webview --collect-all fastapi --collect-all starlette --collect-all jinja2 --add-data 'network-bin:network-bin' --add-data 'templates:templates' --add-data 'static:static' desktop/launcher.py
+      - run: python -m PyInstaller --noconfirm --clean --onedir --windowed --name PentagonIsland --osx-bundle-identifier com.luclidsoftware.pentagonisland --paths . --collect-all uvicorn --collect-all webview --collect-all fastapi --collect-all starlette --collect-all jinja2 --add-data 'network-bin:network-bin' --add-data 'templates:templates' --add-data 'static:static' desktop/launcher.py
       - if: runner.os == 'macOS'
-        run: hdiutil create -volname 'Pentagon Island' -srcfolder dist/PentagonIsland.app -ov -format UDZO PentagonIsland-v1.0.0.6-${{ runner.arch }}.dmg
+        run: hdiutil create -volname 'Pentagon Island' -srcfolder dist/PentagonIsland.app -ov -format UDZO PentagonIsland-v1.0.0.7-${{ runner.arch }}.dmg
       - if: runner.os == 'Linux'
-        run: tar -czf PentagonIsland-v1.0.0.6-Linux.tar.gz -C dist PentagonIsland
+        run: tar -czf PentagonIsland-v1.0.0.7-Linux.tar.gz -C dist PentagonIsland
       - uses: actions/upload-artifact@v4
         with:
           name: PentagonIsland-${{ matrix.os }}

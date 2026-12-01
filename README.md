@@ -1,4 +1,4 @@
-# Pentagon Island v1.0.0.6 — Cross-Platform Multiplayer Preview
+# Pentagon Island v1.0.0.7 — Cross-Platform Multiplayer Preview
 
 Retro multiplayer strategy game. Windows, macOS and Linux desktop clients share the same FastAPI game and WebSocket protocol.
 
@@ -16,7 +16,7 @@ Set `templates/online-server.txt` to the deployed HTTPS origin before building d
 
 ## Build and install
 
-GitHub Actions: run **Build Pentagon Island v1.0.0.6 Installer** and **Build Pentagon Island macOS and Linux**. Download artifacts from successful runs. Windows: setup EXE. macOS: architecture-specific DMG containing a desktop app (unsigned; signing/notarization needed for smooth distribution). Linux: extract tar.gz and launch PentagonIsland/PentagonIsland; keep its accompanying files. Linux requires compatible system graphics libraries and desktop session. Builds are configured but not verified on the target operating systems. Publish tested files to GitHub Releases.
+GitHub Actions: run **Build Pentagon Island v1.0.0.7 Installer** and **Build Pentagon Island macOS and Linux**. Download artifacts from successful runs. Windows: setup EXE. macOS: architecture-specific DMG containing a desktop app (unsigned; signing/notarization needed for smooth distribution). Linux: extract tar.gz and launch PentagonIsland/PentagonIsland; keep its accompanying files. Linux requires compatible system graphics libraries and desktop session. Builds are configured but not verified on the target operating systems. Publish tested files to GitHub Releases.
 
 ## Development
 
@@ -31,7 +31,7 @@ Python 3.12 recommended. Create a virtual environment, install `requirements-des
 
 Room state is lost on server restart. The public server is authoritative; local hosting ends when the host closes the app. Native desktop ports use platform webviews rather than a rewritten Swift/GTK game engine.
 
-## v1.0.0.6 test build
+## v1.0.0.7 test build
 Desktop starts at the original title screen. Create a room, then enable LAN in lobby settings and share the displayed address and code. The desktop listens on the network but rejects remote room access until LAN is enabled. Allow the app through the private-network firewall if necessary. For worldwide play deploy this version of the included Dockerfile on a public HTTPS host (WebSockets enabled, one worker), then put its HTTPS origin in `templates/online-server.txt` before packaging, or set `PENTAGON_ONLINE_URL` before launching the desktop. Both clients must use the same server. Switching to worldwide creates a new room and code; remove AI and other players first. No public endpoint is included. Restart the desktop to return to local hosting after navigating to a remote server. Native installers require platform builds. 
 
-See [WORLDWIDE.md](WORLDWIDE.md) for the v1.0.0.6 room-code directory and automatic tunnel setup. The older central-server configuration is superseded for desktop worldwide play.
+See [WORLDWIDE.md](WORLDWIDE.md) for the v1.0.0.7 room-code directory and automatic tunnel setup. The older central-server configuration is superseded for desktop worldwide play.

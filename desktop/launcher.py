@@ -40,7 +40,7 @@ def main():
     app.state.desktop = True
     url = start_game(True)
     try:
-        webview.create_window('Pentagon Island v1.0.0.6',url,width=1280,height=860,min_size=(760,560))
+        webview.create_window('Pentagon Island v1.0.0.7',url,width=1280,height=860,min_size=(760,560))
         webview.start(gui='qt' if sys.platform.startswith('linux') else None)
     finally:
         if server: server.should_exit=True

@@ -1,10 +1,10 @@
-name: Build Pentagon Island v1.0.0.6 Installer
+name: Build Pentagon Island v1.0.0.7 Installer
 
 on:
   workflow_dispatch:
   push:
     tags:
-      - 'v1.0.0.6'
+      - 'v1.0.0.7'
 
 permissions:
   contents: read
@@ -48,11 +48,11 @@ jobs:
           if (-not (Test-Path $iscc)) { throw 'Inno Setup compiler missing' }
           & $iscc 'installer/PentagonIsland.iss'
           if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed: $LASTEXITCODE" }
-          if (-not (Test-Path 'release/PentagonIsland-Setup-v1.0.0.6.exe')) { throw 'Installer missing' }
+          if (-not (Test-Path 'release/PentagonIsland-Setup-v1.0.0.7.exe')) { throw 'Installer missing' }
       - name: Upload installer for testing
         uses: actions/upload-artifact@v4
         with:
-          name: PentagonIsland-Setup-v1.0.0.6
-          path: release/PentagonIsland-Setup-v1.0.0.6.exe
+          name: PentagonIsland-Setup-v1.0.0.7
+          path: release/PentagonIsland-Setup-v1.0.0.7.exe
           if-no-files-found: error
 

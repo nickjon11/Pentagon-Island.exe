@@ -373,7 +373,7 @@ const helpTopics = {
   dice: {title:'Dice & Turns', html:`<h2>Taking a Turn</h2><ol><li>When your turn begins, roll two dice.</li><li>Matching terrain tiles produce resources for all eligible players.</li><li>Use your resources to build roads, settlements, or cities.</li><li>Choose End Turn to pass play to the next player.</li></ol><p>Rolling a 7 discards half the cards (rounded down) for players with more than 7, then the active player moves the robber and may steal one random card. The robber blocks production on its tile.</p>`},
   victory: {title:'Victory Points', html:`<h2>Victory Points</h2><p>Players begin with 0 VP before setup.</p><ul><li>Settlement: 1 VP</li><li>City: 2 VP total (replaces the settlement's 1 VP)</li><li>Longest Road: 2 VP when implemented and awarded</li><li>Largest Army: 2 VP when implemented and awarded</li></ul><p>The full victory condition and special-card awards are still being developed. Follow the on-screen score for currently implemented scoring.</p>`},
   controls: {title:'Controls', html:`<h2>Controls</h2><ul><li><b>Create Game:</b> enter a name to host a room.</li><li><b>Join Game:</b> enter your name and room code.</li><li><b>Roll Dice:</b> roll at the start of your normal turn.</li><li><b>Build Road / Settlement / City:</b> select the action, then click a highlighted legal position.</li><li><b>End Turn:</b> hand the turn to the next player.</li><li><b>View:</b> switch between light and dark themes.</li><li><b>Help:</b> open multiple draggable help windows.</li></ul><p>Drag a help window by its title bar. Use its close button to dismiss it.</p>`},
-  about: {title:'About Pentagon Island', html:`<h2>PENTAGON ISLAND</h2><p>Multiplayer Strategy Game</p><p><strong>Jonathan Lachman's Project: 2026</strong></p><p>Version 1.0.0.6</p><p>A browser-based multiplayer strategy game inspired by Catan, featuring randomized islands, resource collection, and settlement building.</p>`}
+  about: {title:'About Pentagon Island', html:`<h2>PENTAGON ISLAND</h2><p>Multiplayer Strategy Game</p><p><strong>Jonathan Lachman's Project: 2026</strong></p><p>Version 1.0.0.7</p><p>A browser-based multiplayer strategy game inspired by Catan, featuring randomized islands, resource collection, and settlement building.</p>`}
 };
 const helpToggle = $('help-menu-toggle');
 const helpDropdown = $('help-dropdown');
@@ -404,7 +404,7 @@ function openHelpWindow(topicId) {
   const offset = (helpWindowCount++ % 7) * 24;
   win.style.left = `${Math.max(8,Math.min(window.innerWidth-340,90+offset))}px`;
   win.style.top = `${Math.max(8,Math.min(window.innerHeight-200,100+offset))}px`;
-  win.innerHTML = `<div class="help-titlebar"><strong>▣ ${topic.title.toUpperCase()}</strong><button type="button" class="help-close" aria-label="Close ${topic.title}">×</button></div><div class="help-content">${topic.html}</div><div class="help-status">PENTAGON ISLAND · HELP v1.0.0.6</div>`;
+  win.innerHTML = `<div class="help-titlebar"><strong>▣ ${topic.title.toUpperCase()}</strong><button type="button" class="help-close" aria-label="Close ${topic.title}">×</button></div><div class="help-content">${topic.html}</div><div class="help-status">PENTAGON ISLAND · HELP v1.0.0.7</div>`;
   layer.appendChild(win);
   win.querySelector('.help-close').addEventListener('click',()=>win.remove());
   win.addEventListener('pointerdown',()=>{win.style.zIndex=String(++helpTopZ);});
@@ -426,7 +426,7 @@ function openHelpWindow(topicId) {
   });
 }
 
-// v1.0.0.6 Game and Multiplayer menus. Server authorizes every state-changing action.
+// v1.0.0.7 Game and Multiplayer menus. Server authorizes every state-changing action.
 function returnHome() {
   if (socket) { const old=socket;socket=null;old.close(); }
   currentRoom=null;currentPlayer=null;playerToken=null;latestRoom=null;isSpectator=false;
@@ -528,7 +528,7 @@ function openLobbySettings() {
   const room=latestRoom;
   const win=document.createElement('section');win.className='help-window';win.setAttribute('role','dialog');
   win.style.zIndex=String(++helpTopZ);win.style.left='min(110px, 8vw)';win.style.top='min(120px, 8vh)';
-  win.innerHTML='<div class="help-titlebar"><strong>▣ MULTIPLAYER — LOBBY SETTINGS</strong><button class="help-close" type="button">×</button></div><div class="help-content lobby-settings-content"></div><div class="help-status">PENTAGON ISLAND · v1.0.0.6</div>';
+  win.innerHTML='<div class="help-titlebar"><strong>▣ MULTIPLAYER — LOBBY SETTINGS</strong><button class="help-close" type="button">×</button></div><div class="help-content lobby-settings-content"></div><div class="help-status">PENTAGON ISLAND · v1.0.0.7</div>';
   const content=win.querySelector('.help-content');
   const heading=document.createElement('h2');heading.textContent='ROOM '+currentRoom;content.append(heading);
   const status=document.createElement('p');status.textContent=host?'Host controls enabled':'Read-only settings';content.append(status);

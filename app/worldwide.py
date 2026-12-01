@@ -75,7 +75,7 @@ async def start(code, port, alive):
     if invitation(code):return invitation(code)
     exe=binary()
     if not exe:raise RuntimeError('Cloudflared is missing. Install it or use a bundled installer. See WORLDWIDE.md.')
-    proc=await asyncio.create_subprocess_exec(exe,'tunnel','--url',f'http://127.0.0.1:{port}','--no-autoupdate',stdout=asyncio.subprocess.PIPE,stderr=asyncio.subprocess.STDOUT)
+    proc=await asyncio.create_subprocess_exec(exe,'tunnel','--url',f'http://127.0.0.1:{port}','--no-autoupdate',stdout=asyncio.subprocess.PIPE,stderr=asyncio.subprocess.STDOUT, **({"creationflags": subprocess.CREATE_NO_WINDOW} if sys.platform == "win32" else {}))
     async def read_url():
         while True:
             line=await proc.stdout.readline()

@@ -415,6 +415,16 @@ async def websocket_room(websocket: WebSocket, room_code: str):
     finally:
         room_manager.socket_tokens.pop(websocket, None)
         room_manager.disconnect(room_code, websocket)
+        # Allow brief network interruptions before permanently replacing a player.
+        async def replace_disconnected():
+            await asyncio.sleep(15)
+            async with room_manager.lock:
+                room = room_manager.get_room(room_code)
+                if room and room['started'] and room['tokens'].get(token) == player and not room['connections'].get(player) and player not in room['ai_players']:
+                    room_manager.leave_room(room_code, token)
+                    await room_manager.broadcast_room(room_code)
+                    schedule_ai(room_code)
+        asyncio.create_task(replace_disconnected())
         await room_manager.broadcast_room(room_code)
 
 @app.get('/api/worldwide/{code}')

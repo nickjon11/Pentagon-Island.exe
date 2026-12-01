@@ -303,3 +303,10 @@ body{padding:0!important}
 .network-dialog select,.lobby-settings-content select{font:inherit;padding:7px;max-width:100%}
 .network-dialog input[type=checkbox]{width:auto}
 @media(prefers-reduced-motion:reduce){#lobby-screen.home:not(.hidden)::before{animation:none}}
+
+/* Light lobby contrast; keep dark panels and terminal accents intact. */
+body:not(.dark-theme) #lobby-screen .panel {color:#111;}
+body:not(.dark-theme) #lobby-screen .player-list {color:#111;}
+body:not(.dark-theme) #lobby-screen .lobby-guide-card {background:#d4d0c8;color:#111;border-color:#aaa;}
+body:not(.dark-theme) #lobby-screen .guide-setting span {color:#333;}
+body:not(.dark-theme) #lobby-screen .guide-tip {color:#075c39;}
