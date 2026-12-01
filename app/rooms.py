@@ -653,7 +653,7 @@ class RoomManager:
         if not room:
             return None
         return {
-            'host': room['host'], 'players': room['players'], 'ai_players': room['ai_players'], 'ai_difficulties': room.get('ai_difficulties', {}), 'started': room['started'],
+            'network_mode': room.get('network_mode','worldwide'), 'host': room['host'], 'players': room['players'], 'ai_players': room['ai_players'], 'ai_difficulties': room.get('ai_difficulties', {}), 'started': room['started'],
             'spectators': list(room['spectators'].values()), 'departed': room['departed'],
             'turn_index': room['turn_index'], 'turn_number': room['turn_number'],
             'current_player': room['players'][room['turn_index']],

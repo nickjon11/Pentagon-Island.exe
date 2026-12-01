@@ -1,5 +1,5 @@
 #define MyAppName "Pentagon Island"
-#define MyAppVersion "1.0.0"
+#define MyAppVersion "1.0.0.6"
 #define MyAppExeName "PentagonIsland.exe"
 
 [Setup]
@@ -9,7 +9,7 @@ AppVersion={#MyAppVersion}
 DefaultDirName={autopf}\Pentagon Island
 DefaultGroupName=Pentagon Island
 OutputDir=..\release
-OutputBaseFilename=PentagonIsland-Setup-v1.0.0
+OutputBaseFilename=PentagonIsland-Setup-v1.0.0.6
 Compression=lzma
 SolidCompression=yes
 WizardStyle=classic

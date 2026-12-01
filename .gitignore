@@ -8,3 +8,9 @@ __pycache__/
 !.env.example
 .vscode/
 .DS_Store
+
+*:Zone.Identifier
+dist/
+build/
+release/
+*.spec

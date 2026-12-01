@@ -291,3 +291,15 @@ body{padding:0!important}
 .ai-difficulty-select { margin-left: auto; max-width: 128px; padding: 5px; background:#50435f; color:#fff; border: 1px solid #8b7a9d; font:inherit; font-size: 11px; }
 .ai-difficulty-select:disabled { opacity:.8; cursor:not-allowed; }
 .player-entry:has(.ai-difficulty-select) { align-items:center; flex-wrap:wrap; }
+
+#lobby-screen.home:not(.hidden){position:relative;isolation:isolate;overflow:hidden;min-height:calc(100vh - 34px);color:white;background:#1d1928}
+#lobby-screen.home:not(.hidden)::before{content:"";position:absolute;inset:-12%;z-index:-2;background:url('/static/img/menu-island-smooth-v069.webp') center/cover no-repeat;animation:island-orbit-v069 18s linear infinite;pointer-events:none}
+#lobby-screen.home:not(.hidden)::after{content:"";position:absolute;inset:0;z-index:-1;background:rgba(18,16,31,.55);pointer-events:none}
+#lobby-screen>h1,#lobby-screen>p{color:white;text-shadow:2px 2px #181421}
+.menu-bar{color:white!important}
+.menu-bar .help-dropdown,.menu-bar .view-dropdown{color:#111}
+.dark-theme .menu-bar .help-dropdown,.dark-theme .menu-bar .view-dropdown{color:white}
+.network-dialog{left:50%;top:50%;transform:translate(-50%,-50%);height:auto;max-height:90vh}
+.network-dialog select,.lobby-settings-content select{font:inherit;padding:7px;max-width:100%}
+.network-dialog input[type=checkbox]{width:auto}
+@media(prefers-reduced-motion:reduce){#lobby-screen.home:not(.hidden)::before{animation:none}}

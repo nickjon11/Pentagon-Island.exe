@@ -1,7 +1,7 @@
 // v0.9.0: optional remote game host, supplied as ?server=https://HOST or saved locally.
 const serverParam = new URLSearchParams(location.search).get('server');
-if (serverParam) localStorage.setItem('pentagon_server', serverParam);
-const gameServer = (serverParam || localStorage.getItem('pentagon_server') || '').replace(/\/$/, '');
+// Explicit remote address only; do not reuse stale tunnel addresses.
+const gameServer = (serverParam || '').replace(/\/$/, '');
 const apiUrl = path => gameServer + path;
 'use strict';
 const $ = id => document.getElementById(id);
@@ -164,13 +164,13 @@ $('create-room').onclick=()=>perform($('create-room'),async()=>{
   const data=await request('/api/rooms',{player_name:name}); showLobby(data.room_code,data.player_name,data.token);
 });
 $('spectate-room').onclick=()=>perform($('spectate-room'),async()=>{
-  const name=$('join-name').value.trim(),code=$('room-code').value.trim().toUpperCase();
+  const name=$('join-name').value.trim(),code=$('room-code').value.trim();
   if (!name||!code) { $(name?'room-code':'join-name').focus(); throw new Error(name?'Please enter a room code.':'Please enter your player name before creating or joining a room.'); }
   const data=await request(`/api/rooms/${encodeURIComponent(code)}/spectate`,{player_name:name});
   showLobby(data.room_code,data.player_name,data.token,true);
 });
 $('join-room').onclick=()=>perform($('join-room'),async()=>{
-  const name=$('join-name').value.trim(),code=$('room-code').value.trim().toUpperCase();
+  const name=$('join-name').value.trim(),code=$('room-code').value.trim();
   if (!name||!code) { $(name?'room-code':'join-name').focus(); throw new Error(name?'Please enter a room code.':'Please enter your player name before creating or joining a room.'); }
   const data=await request(`/api/rooms/${encodeURIComponent(code)}/join`,{player_name:name}); showLobby(data.room_code,data.player_name,data.token);
 });
@@ -367,13 +367,13 @@ async function chooseRobberTile(room,tileId) {
 
 // v0.6.4: independent draggable Help windows; client-only, no game-state changes.
 const helpTopics = {
-  intro: {title:'How to Play', html:`<h2>Getting Started</h2><p>Pentagon Island is a multiplayer island strategy game. Build settlements and roads, collect resources, and earn victory points.</p><ol><li>Create a room and share its six-character code.</li><li>Once everyone joins, the host starts the game.</li><li>During setup, place a settlement and its connecting road. Each player does this twice in snake order.</li><li>During normal turns, roll the dice, collect resources, build, then end your turn.</li></ol><p>Only legal construction locations are highlighted for the active player.</p>`},
+  intro: {title:'How to Play', html:`<h2>Getting Started</h2><p>Pentagon Island is a multiplayer island strategy game. Build settlements and roads, collect resources, and earn victory points.</p><ol><li>Create a room and share its six-character code.</li><li>Once everyone joins, the host starts the game.</li><li>During setup, place a settlement and its connecting road. Each player does this twice in snake order.</li><li>During normal turns, roll the dice, collect resources, build, then end your turn.</li></ol><p>Only legal construction locations are highlighted for the active player.</p><h2>The Robber</h2><p>The robber starts on the desert. Rolling a 7 produces no resources. Every player holding more than 7 resource cards automatically discards half, rounded down, at random (8 cards means 4 discarded). The active player must move the robber to a different tile and select an eligible adjacent opponent to steal one random resource from, if available. The occupied tile produces nothing until the robber moves again.</p><h2>Knights</h2><p>After rolling and resolving the dice, buy a Knight for 1 wool, 1 wheat and 1 ore. A newly purchased Knight becomes usable on a later turn. Play at most one ready Knight per turn, after resolving the dice. Playing it requires moving the robber and allows the same theft, but does not trigger discards.</p><h2>Largest Army</h2><p>Play at least three Knights and have the highest number played to earn 2 victory points. An existing holder keeps the award on a tie; another player must exceed their count to take it. Buying Knights alone does not count.</p>`},
   building: {title:'Building Rules', html:`<h2>Construction</h2><p><b>Road:</b> 1 Wood + 1 Brick. Connect it to your own road or settlement. Opposing roads may meet at empty intersections, but enemy settlements block extension through their vertices.</p><p><b>Settlement:</b> 1 Wood + 1 Brick + 1 Wheat + 1 Wool. Must connect to your road after setup. No settlement may be placed on a vertex directly adjacent to another settlement or city, regardless of owner.</p><p><b>City:</b> 2 Wheat + 3 Ore. Upgrade one of your own settlements; cities produce double resources and are worth 2 VP total.</p><p>The first two settlements and their connecting roads are free during setup.</p>`},
   resources: {title:'Resources & Trading', html:`<h2>Resources</h2><p>Forest produces Wood; Hills produce Brick; Wheat fields produce Wheat; Pasture produces Wool; Mountains produce Ore. Desert produces nothing.</p><p>When a number is rolled, settlements touching tiles with that number collect 1 resource; cities collect 2. Your Inventory shows your private resource counts.</p><h3>Trading</h3><p><b>Coming soon:</b> player-to-player and bank/port trading are not yet available.</p>`},
   dice: {title:'Dice & Turns', html:`<h2>Taking a Turn</h2><ol><li>When your turn begins, roll two dice.</li><li>Matching terrain tiles produce resources for all eligible players.</li><li>Use your resources to build roads, settlements, or cities.</li><li>Choose End Turn to pass play to the next player.</li></ol><p>Rolling a 7 discards half the cards (rounded down) for players with more than 7, then the active player moves the robber and may steal one random card. The robber blocks production on its tile.</p>`},
   victory: {title:'Victory Points', html:`<h2>Victory Points</h2><p>Players begin with 0 VP before setup.</p><ul><li>Settlement: 1 VP</li><li>City: 2 VP total (replaces the settlement's 1 VP)</li><li>Longest Road: 2 VP when implemented and awarded</li><li>Largest Army: 2 VP when implemented and awarded</li></ul><p>The full victory condition and special-card awards are still being developed. Follow the on-screen score for currently implemented scoring.</p>`},
   controls: {title:'Controls', html:`<h2>Controls</h2><ul><li><b>Create Game:</b> enter a name to host a room.</li><li><b>Join Game:</b> enter your name and room code.</li><li><b>Roll Dice:</b> roll at the start of your normal turn.</li><li><b>Build Road / Settlement / City:</b> select the action, then click a highlighted legal position.</li><li><b>End Turn:</b> hand the turn to the next player.</li><li><b>View:</b> switch between light and dark themes.</li><li><b>Help:</b> open multiple draggable help windows.</li></ul><p>Drag a help window by its title bar. Use its close button to dismiss it.</p>`},
-  about: {title:'About Pentagon Island', html:`<h2>PENTAGON ISLAND</h2><p>Multiplayer Strategy Game</p><p><strong>Jonathan Lachman's Project: 2026</strong></p><p>Version 0.6.5</p><p>A browser-based multiplayer strategy game inspired by Catan, featuring randomized islands, resource collection, and settlement building.</p>`}
+  about: {title:'About Pentagon Island', html:`<h2>PENTAGON ISLAND</h2><p>Multiplayer Strategy Game</p><p><strong>Jonathan Lachman's Project: 2026</strong></p><p>Version 1.0.0.6</p><p>A browser-based multiplayer strategy game inspired by Catan, featuring randomized islands, resource collection, and settlement building.</p>`}
 };
 const helpToggle = $('help-menu-toggle');
 const helpDropdown = $('help-dropdown');
@@ -404,7 +404,7 @@ function openHelpWindow(topicId) {
   const offset = (helpWindowCount++ % 7) * 24;
   win.style.left = `${Math.max(8,Math.min(window.innerWidth-340,90+offset))}px`;
   win.style.top = `${Math.max(8,Math.min(window.innerHeight-200,100+offset))}px`;
-  win.innerHTML = `<div class="help-titlebar"><strong>▣ ${topic.title.toUpperCase()}</strong><button type="button" class="help-close" aria-label="Close ${topic.title}">×</button></div><div class="help-content">${topic.html}</div><div class="help-status">PENTAGON ISLAND · HELP v0.6.5</div>`;
+  win.innerHTML = `<div class="help-titlebar"><strong>▣ ${topic.title.toUpperCase()}</strong><button type="button" class="help-close" aria-label="Close ${topic.title}">×</button></div><div class="help-content">${topic.html}</div><div class="help-status">PENTAGON ISLAND · HELP v1.0.0.6</div>`;
   layer.appendChild(win);
   win.querySelector('.help-close').addEventListener('click',()=>win.remove());
   win.addEventListener('pointerdown',()=>{win.style.zIndex=String(++helpTopZ);});
@@ -426,7 +426,7 @@ function openHelpWindow(topicId) {
   });
 }
 
-// v0.6.5 Game and Multiplayer menus. Server authorizes every state-changing action.
+// v1.0.0.6 Game and Multiplayer menus. Server authorizes every state-changing action.
 function returnHome() {
   if (socket) { const old=socket;socket=null;old.close(); }
   currentRoom=null;currentPlayer=null;playerToken=null;latestRoom=null;isSpectator=false;
@@ -528,7 +528,7 @@ function openLobbySettings() {
   const room=latestRoom;
   const win=document.createElement('section');win.className='help-window';win.setAttribute('role','dialog');
   win.style.zIndex=String(++helpTopZ);win.style.left='min(110px, 8vw)';win.style.top='min(120px, 8vh)';
-  win.innerHTML='<div class="help-titlebar"><strong>▣ MULTIPLAYER — LOBBY SETTINGS</strong><button class="help-close" type="button">×</button></div><div class="help-content lobby-settings-content"></div><div class="help-status">PENTAGON ISLAND · v0.6.5</div>';
+  win.innerHTML='<div class="help-titlebar"><strong>▣ MULTIPLAYER — LOBBY SETTINGS</strong><button class="help-close" type="button">×</button></div><div class="help-content lobby-settings-content"></div><div class="help-status">PENTAGON ISLAND · v1.0.0.6</div>';
   const content=win.querySelector('.help-content');
   const heading=document.createElement('h2');heading.textContent='ROOM '+currentRoom;content.append(heading);
   const status=document.createElement('p');status.textContent=host?'Host controls enabled':'Read-only settings';content.append(status);
@@ -674,3 +674,5 @@ $('trade-submit').onclick=()=>perform($('trade-submit'),async()=>{
 
 $('lobby-add-ai').onclick=()=>perform($('lobby-add-ai'),()=>request(`/api/rooms/${currentRoom}/ai/add`,{token:playerToken}));
 $('lobby-manage').onclick=()=>openLobbySettings();
+
+if (new URLSearchParams(location.search).get('lan') === '1') { fetch('/api/lan-address').then(r=>r.json()).then(d=>{const p=document.createElement('p');p.textContent=d.address?'Wi-Fi host address: '+d.address+' — share this address and room code.':'Find your LAN IP and use port '+location.port;document.querySelector('#home-screen').prepend(p);}).catch(()=>{}); }

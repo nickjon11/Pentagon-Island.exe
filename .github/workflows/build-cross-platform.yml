@@ -1,0 +1,43 @@
+name: Build Pentagon Island macOS and Linux
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v1.0.0.6']
+jobs:
+  desktop:
+    strategy:
+      matrix:
+        os: [macos-15, macos-15-intel, ubuntu-24.04]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libegl1 libgl1 libxkbcommon-x11-0 libxcb-cursor0
+      - run: pip install -r requirements-desktop.txt
+      - if: runner.os == 'Linux'
+        run: pip install 'pywebview[qt]>=5,<7'
+      - name: Download tunnel runtime
+        shell: bash
+        run: |
+          if [ "$RUNNER_OS" = Linux ]; then
+            curl -fL https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64 -o network-bin/cloudflared
+          else
+            arch=amd64; [ "$(uname -m)" != arm64 ] || arch=arm64
+            curl -fL "https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-darwin-$arch.tgz" | tar -xz -C network-bin
+          fi
+          chmod +x network-bin/cloudflared
+      - run: python -m PyInstaller --noconfirm --clean --onedir --windowed --name PentagonIsland --paths . --collect-all uvicorn --collect-all webview --collect-all fastapi --collect-all starlette --collect-all jinja2 --add-data 'network-bin:network-bin' --add-data 'templates:templates' --add-data 'static:static' desktop/launcher.py
+      - if: runner.os == 'macOS'
+        run: hdiutil create -volname 'Pentagon Island' -srcfolder dist/PentagonIsland.app -ov -format UDZO PentagonIsland-v1.0.0.6-${{ runner.arch }}.dmg
+      - if: runner.os == 'Linux'
+        run: tar -czf PentagonIsland-v1.0.0.6-Linux.tar.gz -C dist PentagonIsland
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PentagonIsland-${{ matrix.os }}
+          path: |
+            *.dmg
+            *.tar.gz
+          if-no-files-found: error

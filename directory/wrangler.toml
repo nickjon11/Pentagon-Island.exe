@@ -1,0 +1,9 @@
+name = "pentagon-room-directory"
+main = "worker.js"
+compatibility_date = "2026-01-01"
+[[d1_databases]]
+binding = "DB"
+database_name = "pentagon-rooms"
+database_id = "REPLACE_WITH_D1_ID"
+[triggers]
+crons = ["*/10 * * * *"]

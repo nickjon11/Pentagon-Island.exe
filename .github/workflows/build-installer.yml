@@ -1,10 +1,10 @@
-name: Build Pentagon Island v1.0.0 Installer
+name: Build Pentagon Island v1.0.0.6 Installer
 
 on:
   workflow_dispatch:
   push:
     tags:
-      - 'v1.0.0'
+      - 'v1.0.0.6'
 
 permissions:
   contents: read
@@ -24,10 +24,18 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           python -m pip install -r requirements-desktop.txt
+      - name: Download tunnel runtime
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force network-bin | Out-Null
+          Invoke-WebRequest https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-windows-amd64.exe -OutFile network-bin/cloudflared.exe
+          & ./network-bin/cloudflared.exe --version
+          if ($LASTEXITCODE -ne 0) { throw 'Cloudflared validation failed' }
       - name: Package game and runtime
         shell: pwsh
         run: |
-          python -m PyInstaller --noconfirm --clean --onedir --windowed --name PentagonIsland --paths . --collect-all uvicorn --collect-all webview --collect-all fastapi --collect-all starlette --collect-all jinja2 --add-data 'templates;templates' --add-data 'static;static' desktop/launcher.py
+          python -m PyInstaller --noconfirm --clean --onedir --windowed --name PentagonIsland --paths . --collect-all uvicorn --collect-all webview --collect-all fastapi --collect-all starlette --collect-all jinja2 --add-data 'network-bin;network-bin' --add-data 'templates;templates' --add-data 'static;static' desktop/launcher.py
+          if (-not (Test-Path 'dist/PentagonIsland/_internal/network-bin/cloudflared.exe')) { throw 'Bundled tunnel runtime missing' }
           if (-not (Test-Path 'dist/PentagonIsland/PentagonIsland.exe')) { throw 'PyInstaller executable missing' }
       - name: Install Inno Setup 6
         shell: pwsh
@@ -40,11 +48,11 @@ jobs:
           if (-not (Test-Path $iscc)) { throw 'Inno Setup compiler missing' }
           & $iscc 'installer/PentagonIsland.iss'
           if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed: $LASTEXITCODE" }
-          if (-not (Test-Path 'release/PentagonIsland-Setup-v1.0.0.exe')) { throw 'Installer missing' }
+          if (-not (Test-Path 'release/PentagonIsland-Setup-v1.0.0.6.exe')) { throw 'Installer missing' }
       - name: Upload installer for testing
         uses: actions/upload-artifact@v4
         with:
-          name: PentagonIsland-Setup-v1.0.0
-          path: release/PentagonIsland-Setup-v1.0.0.exe
+          name: PentagonIsland-Setup-v1.0.0.6
+          path: release/PentagonIsland-Setup-v1.0.0.6.exe
           if-no-files-found: error
 

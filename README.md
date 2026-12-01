@@ -1,125 +1,37 @@
-# Pentagon Island v1.0.0
+# Pentagon Island v1.0.0.6 — Cross-Platform Multiplayer Preview
 
-**A retro-inspired multiplayer strategy board game for Windows and the web.**
+Retro multiplayer strategy game. Windows, macOS and Linux desktop clients share the same FastAPI game and WebSocket protocol.
 
-Pentagon Island is a Catan-inspired strategy game built with Python, FastAPI, WebSockets, HTML, CSS, and JavaScript. It combines a classic Windows 98-inspired interface with multiplayer rooms, resource management, trading, AI opponents, and island-based strategy gameplay.
+## Play
 
-## Download and Install
+- Offline / AI: starts a private loopback game server.
+- Local Wi-Fi: choose Host on Wi-Fi, share the displayed HTTP address and create a room. Other players choose Join Wi-Fi host, enter that address, then enter the exact six-character room code. Allow the host app through the private-network firewall. Guest Wi-Fi isolation or VPNs can prevent access. No internet service required.
+- Worldwide: all players connect to the same HTTPS game server, then create/join using the exact uppercase room code. No port forwarding on player computers. A public server must be deployed first; this archive does not include a live hosted service. Restart the desktop app to switch modes.
 
-The Windows version is distributed as a standalone installer.
+## Deploy the worldwide server
 
-**[Download Pentagon Island from GitHub Releases](https://github.com/nickjon11/Pentagon-Island.exe/releases)**
+Deploy the included Dockerfile to a public container host supporting HTTPS and WebSocket upgrades. Use one always-on instance, one worker, and disable autoscaling; rooms are in memory. The container listens on PORT (default 8000). Configure TLS at the hosting provider. For local development: `docker build -t pentagon-island .` then `docker run --rm -p 8000:8000 pentagon-island`.
 
-1. Download `PentagonIsland-Setup-v1.0.0.exe` from the latest release.
-2. Run the installer and select an installation directory.
-3. Optionally create a desktop shortcut.
-4. Launch Pentagon Island from the Start Menu or desktop.
+Set `templates/online-server.txt` to the deployed HTTPS origin before building desktop packages. This pre-fills the worldwide server address for everyone; after connecting, only the room code is needed. Alternatively enter the HTTPS address manually. Do not expose the LAN host directly to the internet. Public hosting needs abuse controls, monitoring and capacity testing before general release; room codes are not strong authentication. Do not share private information in rooms.
 
-Players do not need to install Python, configure WSL, or run a batch file.
+## Build and install
 
-## Gameplay Features
+GitHub Actions: run **Build Pentagon Island v1.0.0.6 Installer** and **Build Pentagon Island macOS and Linux**. Download artifacts from successful runs. Windows: setup EXE. macOS: architecture-specific DMG containing a desktop app (unsigned; signing/notarization needed for smooth distribution). Linux: extract tar.gz and launch PentagonIsland/PentagonIsland; keep its accompanying files. Linux requires compatible system graphics libraries and desktop session. Builds are configured but not verified on the target operating systems. Publish tested files to GitHub Releases.
 
-- Multiplayer rooms with six-character room codes.
-- Up to four players, with support for human and AI opponents.
-- Randomized island terrain and resource collection.
-- Roads, settlements, and cities.
-- Dice rolls and turn-based gameplay.
-- Player-to-player trading and AI trading.
-- Robber mechanics, Knight cards, Longest Road, and Largest Army.
-- Victory point tracking and a 10-point victory target.
-- Spectator support and multiplayer game-state synchronization.
-- Light and dark themes with a retro Windows-inspired interface.
+## Development
 
-## Multiplayer
+Python 3.12 recommended. Create a virtual environment, install `requirements-desktop.txt`, and run `python -m desktop.launcher`. On Linux also install `pywebview[qt]` and required system Qt graphics libraries. Browser-only server: `python -m uvicorn app.main:app --host 127.0.0.1 --port 8000`.
 
-### Local Multiplayer
+## Testing
 
-The Windows desktop application starts its own local FastAPI game server when launched.
+1. Offline: create a room, add AI, start a match.
+2. LAN: host on one computer, join from another on the same Wi-Fi using the displayed address and code. Test firewall and wrong-code rejection.
+3. Internet: deploy public server, connect two computers on different networks, create/join with matching code and verify turns, trading and WebSocket updates.
+4. Test all OS packages on clean machines. No compiled packages are included in this source archive.
 
-Players connected to an accessible game server can create or join rooms using room codes.
+Room state is lost on server restart. The public server is authoritative; local hosting ends when the host closes the app. Native desktop ports use platform webviews rather than a rewritten Swift/GTK game engine.
 
-### Internet Multiplayer Preview
+## v1.0.0.6 test build
+Desktop starts at the original title screen. Create a room, then enable LAN in lobby settings and share the displayed address and code. The desktop listens on the network but rejects remote room access until LAN is enabled. Allow the app through the private-network firewall if necessary. For worldwide play deploy this version of the included Dockerfile on a public HTTPS host (WebSockets enabled, one worker), then put its HTTPS origin in `templates/online-server.txt` before packaging, or set `PENTAGON_ONLINE_URL` before launching the desktop. Both clients must use the same server. Switching to worldwide creates a new room and code; remove AI and other players first. No public endpoint is included. Restart the desktop to return to local hosting after navigating to a remote server. Native installers require platform builds. 
 
-The repository also includes an experimental internet-hosting utility using Cloudflare Tunnel.
-
-This allows a host to expose a temporary game server address that can be shared with browser players on other networks.
-
-The current internet-hosting utility requires `cloudflared` to be installed separately. Fully automatic internet hosting from the Windows application has not yet been verified.
-
-Internet multiplayer is still considered a preview feature and requires further cross-network testing.
-
-## Running from Source
-
-For development on Windows, Linux, or macOS:
-
-```bash
-python -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
-python -m uvicorn app.main:app --reload
-```
-
-On Windows, activate the environment with `.venv\Scripts\activate` instead.
-
-Open `http://127.0.0.1:8000` in your browser.
-
-Room state is stored in memory and resets when the server restarts. Use a single Uvicorn worker.
-
-### Experimental Internet Hosting
-
-Install Cloudflare Tunnel (`cloudflared`) and make it available on your PATH.
-
-Then, from the project root:
-
-```bash
-python -m desktop.host_internet
-```
-
-The terminal displays a temporary HTTPS host URL. Share that address with other players, who can then use the game's room code to join.
-
-Closing the hosting process ends the hosted session.
-
-## Building the Windows Installer
-
-The repository uses GitHub Actions to automate Windows packaging.
-
-The build process:
-
-1. Installs the Python build dependencies.
-2. Packages the desktop application using PyInstaller.
-3. Installs Inno Setup 6.
-4. Compiles the Windows setup executable.
-5. Uploads the installer as a GitHub Actions artifact.
-
-To build it, open the repository's **Actions** tab and run **Build Pentagon Island v1.0.0 Installer**.
-
-The generated installer can then be published through GitHub Releases.
-
-## Current Limitations
-
-- Internet multiplayer hosting requires additional testing.
-- The standalone desktop launcher currently starts a local server; automatic Cloudflare Tunnel integration is not yet confirmed.
-- Game sessions are not persisted after a server restart.
-- Hosting requires the server process to remain active.
-- Unsigned Windows installers may display a Microsoft SmartScreen warning.
-
-## Technology
-
-- **Backend:** Python, FastAPI, Uvicorn
-- **Multiplayer:** WebSockets
-- **Frontend:** HTML, CSS, JavaScript
-- **Windows Desktop:** pywebview
-- **Packaging:** PyInstaller
-- **Installer:** Inno Setup 6
-- **Automation:** GitHub Actions
-- **Optional Internet Hosting:** Cloudflare Tunnel
-
-## Version
-
-**Current version:** v1.0.0 — Windows Installer & Internet Multiplayer Preview
-
-## Developer
-
-Developed by Jonathan Lachman, 2026.
-
-Pentagon Island is an independent, Catan-inspired strategy game project.
+See [WORLDWIDE.md](WORLDWIDE.md) for the v1.0.0.6 room-code directory and automatic tunnel setup. The older central-server configuration is superseded for desktop worldwide play.

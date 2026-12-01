@@ -1,13 +1,3 @@
-# Pentagon Island v1.0.0 — automated installer build
+# Pentagon Island v1.0.0.6 installer
 
-This package contains the full v1.0.0 source and `.github/workflows/build-installer.yml`.
-
-## One-time setup
-1. Commit all files, including the hidden `.github` folder, to your GitHub repository on a test branch.
-2. Open **Actions** → **Build Pentagon Island v1.0.0 Installer** → **Run workflow**.
-3. After the workflow succeeds, open its run → **Artifacts** → download `PentagonIsland-Setup-v1.0.0`.
-4. Unzip the artifact and double-click `PentagonIsland-Setup-v1.0.0.exe` on Windows.
-
-The installer offers an optional desktop shortcut (unchecked by default), Start Menu shortcut, uninstaller, and launch-after-install option. End users do not need Python, Inno Setup, or a .bat file.
-
-**Note:** This is source and an automated Windows build workflow, NOT a precompiled installer. GitHub Actions must run successfully to produce the EXE. The installer has not been tested here on Windows. The workflow does not automatically publish a release.
+Push the source including .github to a test branch. Run the Windows installer workflow from Actions or push tag v1.0.0.6. Download the installer artifact after a successful build. The workflow downloads and checks Cloudflared, bundles it with PyInstaller, verifies the packaged runtime, then compiles Inno Setup. The installed game prefers its private bundled executable, then checks PATH and common installation locations. No separate Cloudflare installation or account is required. Offline mode does not launch Cloudflared. The installer does not change system PATH. Source builds can place cloudflared.exe in network-bin. Quick Tunnels are experimental. Native builds and live multiplayer must be tested before release. No automatic publishing is configured.

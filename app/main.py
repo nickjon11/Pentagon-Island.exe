@@ -1,5 +1,9 @@
 import asyncio
 import sys
+import socket
+import re
+import os
+from urllib.parse import urlsplit
 from pathlib import Path
 from fastapi import FastAPI, Request, WebSocket, WebSocketDisconnect
 from fastapi.staticfiles import StaticFiles
@@ -7,10 +11,82 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel
 from app.rooms import room_manager
+from app import worldwide
 from app.geometry import VERTEX_POINTS, EDGE_PAIRS
 
 BASE = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent.parent))
 app = FastAPI()
+
+@app.middleware('http')
+async def exact_room_code(request, call_next):
+    from fastapi.responses import JSONResponse
+    match = re.match(r'^/api/rooms/([^/]+)', request.url.path)
+    if match and not re.fullmatch(r'[A-Z0-9]{6}', match.group(1)):
+        return JSONResponse({'success': False, 'error': 'Enter the exact six-character room code.'}, status_code=400)
+    return await call_next(request)
+
+@app.get('/api/lan-address')
+def lan_address(request: Request):
+    if not local_desktop(request): return {'address': ''}
+    try:
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
+            sock.connect(('192.0.2.1', 80)); ip = sock.getsockname()[0]
+        return {'address': f'http://{ip}:{request.url.port}'}
+    except OSError: return {'address': ''}
+
+def local_desktop(request):
+    return bool(getattr(app.state, 'desktop', False) and not request.scope.get('worldwide_tunnel') and request.client.host in ('127.0.0.1', '::1'))
+
+@app.get('/api/network-config')
+def network_config(request: Request):
+    config = BASE / 'templates' / 'online-server.txt'
+    url = os.getenv('PENTAGON_ONLINE_URL') or (config.read_text().strip() if config.exists() else '')
+    parsed = urlsplit(url)
+    if parsed.scheme != 'https' or not parsed.hostname or parsed.username or parsed.password or parsed.path not in ('','/') or parsed.query or parsed.fragment: url = ''
+    return {'desktop': local_desktop(request), 'online_url': url.rstrip('/'), 'public': not getattr(app.state, 'desktop', False)}
+
+class NetworkRequest(BaseModel):
+    token: str
+    mode: str
+
+@app.post('/api/rooms/{room_code}/network')
+async def network_mode(room_code: str, data: NetworkRequest, request: Request):
+    room = room_manager.get_room(room_code)
+    if not local_desktop(request) or not room_manager.authorized_host(room_code, data.token) or room['started']:
+        return {'success': False, 'error': 'Only the local host can change networking before starting.'}
+    if data.mode not in ('offline','lan','worldwide'):
+        return {'success': False, 'error': 'Invalid network mode.'}
+    if data.mode != room.get('network_mode') and (len(room['players']) > 1 + len(room['ai_players']) or room['spectators']):
+        return {'success': False, 'error': 'Remove remote players before changing network mode.'}
+    try:
+        if data.mode == 'worldwide':
+            await worldwide.start(room_code, app.state.tunnel_port, lambda: bool(room_manager.get_room(room_code) and room_manager.get_room(room_code).get('network_mode') == 'worldwide'))
+        else:
+            await worldwide.stop(room_code)
+    except Exception as e:
+        return {'success':False,'error':str(e)}
+    room['network_mode'] = data.mode
+    await room_manager.broadcast_room(room_code)
+    return {'success': True, 'invitation': worldwide.invitation(room_code)}
+
+@app.post('/api/rooms/{room_code}/invitation')
+async def get_invitation(room_code: str, data: NetworkRequest, request: Request):
+    room = room_manager.get_room(room_code)
+    if not room or room.get('network_mode') != 'worldwide' or data.token not in room['tokens'] and data.token not in room['spectators']:
+        return {'success':False,'error':'Only current worldwide room members can retrieve the invitation.'}
+    invite = worldwide.invitation(room_code)
+    return {'success':bool(invite),'invitation':invite,'error':'Tunnel is not running. Apply Worldwide again.'}
+
+@app.middleware('http')
+async def desktop_network_guard(request, call_next):
+    from fastapi.responses import JSONResponse
+    if getattr(app.state, 'desktop', False) and not local_desktop(request):
+        path = request.url.path
+        match = re.match(r'^/api/rooms/([^/]+)', path)
+        if path == '/api/rooms' or (match and (room_manager.get_room(match.group(1)) or {}).get('network_mode') != ('worldwide' if request.scope.get('worldwide_tunnel') else 'lan')):
+            return JSONResponse({'success':False,'error':'Host has not enabled LAN for this room.'},status_code=403)
+    return await call_next(request)
+
 # The public GitHub Pages client makes cross-origin requests to the temporary host.
 app.add_middleware(CORSMiddleware, allow_origins=[
     "https://nickjon11.github.io",
@@ -60,6 +136,7 @@ async def create_room(data: PlayerRequest):
     name = data.player_name.strip()[:16]
     if not name: return {'success': False, 'error': 'Player name is required.'}
     code, token = room_manager.create_room(name)
+    room_manager.get_room(code)['network_mode'] = 'offline' if getattr(app.state, 'desktop', False) else 'worldwide'
     return {'success': True, 'room_code': code, 'player_name': name, 'token': token}
 @app.get('/api/rooms/{room_code}')
 async def get_room(room_code: str):
@@ -294,6 +371,7 @@ async def leave(room_code: str, data: TokenRequest):
 async def end_session(room_code: str, data: TokenRequest):
     ok, error = room_manager.end_session(room_code, data.token)
     if ok:
+        await worldwide.stop(room_code)
         for ws in list(room_manager.connections.get(room_code.upper(), [])):
             try: await ws.send_json({'type':'session_ended'})
             except Exception: pass
@@ -308,6 +386,7 @@ async def reset(room_code: str, data: TokenRequest):
 async def kick(room_code: str, data: KickRequest):
     ok, error, victim_token = room_manager.kick_member(room_code, data.token, data.player_name)
     if ok:
+        await worldwide.stop(room_code)
         for ws in list(room_manager.connections.get(room_code.upper(), [])):
             if room_manager.socket_tokens.get(ws) == victim_token:
                 try: await ws.send_json({'type':'kicked'})
@@ -317,6 +396,10 @@ async def kick(room_code: str, data: KickRequest):
 
 @app.websocket('/ws/{room_code}')
 async def websocket_room(websocket: WebSocket, room_code: str):
+    if not re.fullmatch(r'[A-Z0-9]{6}', room_code):
+        await websocket.close(code=1008); return
+    if getattr(app.state, 'desktop', False) and (websocket.scope.get('worldwide_tunnel') or websocket.client.host not in ('127.0.0.1','::1')) and (room_manager.get_room(room_code) or {}).get('network_mode') != ('worldwide' if websocket.scope.get('worldwide_tunnel') else 'lan'):
+        await websocket.close(code=1008); return
     token = websocket.query_params.get('token', '')
     player = await room_manager.connect(room_code, websocket, token)
     if not player: return
@@ -333,3 +416,18 @@ async def websocket_room(websocket: WebSocket, room_code: str):
         room_manager.socket_tokens.pop(websocket, None)
         room_manager.disconnect(room_code, websocket)
         await room_manager.broadcast_room(room_code)
+
+@app.get('/api/worldwide/{code}')
+async def resolve_worldwide(code: str, request: Request):
+    if not local_desktop(request) or not re.fullmatch(r'[A-Z0-9]{6}',code):
+        return {'success':False,'error':'Invalid room lookup.'}
+    try:
+        result=await asyncio.to_thread(worldwide.call,code)
+        endpoint=result.get('endpoint','')
+        if not worldwide.valid_endpoint(endpoint): raise RuntimeError('Invalid directory response.')
+        return {'success':True,'endpoint':endpoint}
+    except Exception as e:return {'success':False,'error':str(e)}
+
+@app.on_event("shutdown")
+async def cleanup_worldwide():
+    for code in list(worldwide.leases): await worldwide.stop(code)
